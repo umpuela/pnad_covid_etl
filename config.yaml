@@ -1,0 +1,171 @@
+# Seção para definir os caminhos base do nosso Data Lake no S3
+s3_paths:
+  bronze_base: "bronze/pnad_covid/"
+  silver_base: "silver/"
+  silver_glossary_master: "silver/glossary/glossary.json"
+  quarantine: "/quarantine/pnad_covid/"
+  gold_reports: "gold/reports"
+
+# Configuração para o pipeline de ingestão da PNAD-COVID19
+source_data:
+  ibge_base_url: "https://ftp.ibge.gov.br/Trabalho_e_Rendimento/Pesquisa_Nacional_por_Amostra_de_Domicilios_PNAD_COVID19/"
+
+  file_types:
+    microdata:
+      source_path_template: "Microdados/Dados/{filename}"
+      filename_template: "PNAD_COVID_{month}{year}.zip"
+      s3_key_template: "microdata/year={year}/month={month}/{filename}"
+    glossary:
+      source_sheet_name: "dicionário pnad covid"
+      source_path_template: "Microdados/Documentacao/{filename}"
+      filename_template: "Dicionario_PNAD_COVID_{month}{year}_20220621.xls"
+      s3_key_template: "glossary/year={year}/month={month}/{filename}"
+
+gold_pipeline:
+  glue_catalog_db: "db-tech-challenge-covid19"
+  glue_catalog_table: "silver_pnad_covid"
+
+  serving_layer:
+    glue_connection_name: "pnad-rds-sqlserver-connection"
+    db_name: "db_pnad"
+    table_name: "monthly_health_summary"
+
+# Mapeamento e seleção de colunas
+pnad_variables:
+  select_raw_columns:
+    - Ano
+    - V1013
+    - UF
+    - UPA
+    - V1008
+    - V1022
+    - A001
+    - A002
+    - A003
+    - A004
+    - A005
+    - B0011
+    - B0012
+    - B0013
+    - B0014
+    - B0015
+    - B0016
+    - B0017
+    - B0018
+    - B0019
+    - B00110
+    - B00111
+    - B00112
+    - B00113
+    - B002
+    - B0031
+    - B0032
+    - B0033
+    - B0034
+    - B0035
+    - B0036
+    - B0037
+    - B0041
+    - B0042
+    - B0043
+    - B0044
+    - B0045
+    - B0046
+    - B007
+    - B008
+    - B009A
+    - B009B
+    - B009C
+    - B009D
+    - B009E
+    - B009F
+    - B011
+    - B0101
+    - B0102
+    - B0103
+    - B0104
+    - B0105
+    - B0106
+    - C001
+    - C002
+    - C003
+    - C007
+    - C013
+    - C01012
+    - D0051
+
+  rename_mapping:
+    Ano: year
+    V1013: month
+    UF: state
+    UPA: primary_sampling_unit
+    V1008: household_index
+    V1022: household_location_type
+    A001: person_index
+    A002: age
+    A003: gender
+    A004: race
+    A005: education_level
+    B0011: symptom_fever
+    B0012: symptom_cough
+    B0013: symptom_sore_throat
+    B0014: symptom_difficulty_breathing
+    B0015: symptom_headache
+    B0016: symptom_chest_pain
+    B0017: symptom_nausea
+    B0018: symptom_runny_nose
+    B0019: symptom_fatigue
+    B00110: symptom_eye_pain
+    B00111: symptom_loss_of_smell_or_taste
+    B00112: symptom_muscle_pain
+    B00113: symptom_diarrhea
+    B002: sought_healthcare
+    B0031: action_stayed_home
+    B0032: action_self_medication
+    B0033: action_prescribed_medication
+    B0034: action_received_home_visit
+    B0035: action_called_professional
+    B0036: action_used_telemedicine
+    B0037: action_other
+    B0041: location_basic_health_unit
+    B0042: location_public_emergency
+    B0043: location_public_hospital
+    B0044: location_private_clinic
+    B0045: location_private_hospital
+    B0046: location_pharmacy
+    B007: has_health_insurance
+    B008: was_tested_for_covid
+    B009A: test_type_swab
+    B009B: test_result_swab
+    B009C: test_type_rapid_blood_prick
+    B009D: test_result_rapid_blood_prick
+    B009E: test_type_blood_vein
+    B009F: test_result_blood_vein
+    B0101: has_diabetes
+    B0102: has_hypertension
+    B0103: has_lung_disease
+    B0104: has_heart_disease
+    B0105: has_depression
+    B0106: has_cancer
+    B011: contact_restriction_level
+    C001: worked_last_week
+    C002: was_away_from_work
+    C003: reason_for_work_absence
+    C007: employment_type
+    C013: is_remote_work
+    C01012: primary_work_income
+    D0051: received_emergency_aid
+
+month_map:
+  1: Janeiro
+  2: Fevereiro
+  3: Março
+  4: Abril
+  5: Maio
+  6: Junho
+  7: Julho
+  8: Agosto
+  9: Setembro
+  10: Outubro
+  11: Novembro
+  12: Dezembro
