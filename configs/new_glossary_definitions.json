@@ -1,0 +1,194 @@
+{
+  "month_name": {
+    "description": "Mês da pesquisa por extenso, baseado na coluna de mês numérico.",
+    "data_layer": "Silver",
+    "new_variable_name": "month_name",
+    "source_columns": ["V1013"],
+    "values": {}
+  },
+  "household_id": {
+    "description": "ID único concatenado para o domicílio, formado pelo código da Unidade Primária de Amostragem e o número de seleção do domicílio. Mantém-se o mesmo ao longo dos meses.",
+    "data_layer": "Silver",
+    "new_variable_name": "household_id",
+    "source_columns": ["UPA", "V1008"],
+    "values": {}
+  },
+  "person_id": {
+    "description": "ID único concatenado para a pessoa, formado pelo código da Unidade Primária de Amostragem, o número de seleção do domicílio e o número de ordem da pessoa.",
+    "data_layer": "Silver",
+    "new_variable_name": "person_id",
+    "source_columns": ["UPA", "V1008", "A001"],
+    "values": {}
+  },
+  "age_group": {
+    "description": "Faixa etária derivada da idade do morador.",
+    "data_layer": "Silver",
+    "new_variable_name": "age_group",
+    "source_columns": ["A002"],
+    "values": {
+      "0-17": "Menor de idade",
+      "18-29": "Jovem adulto",
+      "30-39": "Adulto jovem",
+      "40-49": "Meia idade",
+      "50-59": "Adulto maduro",
+      "60+": "Idoso",
+      "Não informado": "Sem informações de idade"
+    }
+  },
+  "income_bracket": {
+    "description": "Faixa de renda derivada do rendimento do trabalho principal.",
+    "data_layer": "Silver",
+    "new_variable_name": "income_bracket",
+    "source_columns": ["C01012"],
+    "values": {
+      "Sem renda": "Rendimento zero",
+      "Até 1 SM": "Até 1 salário mínimo",
+      "De 1 a 2 SM": "Entre 1 e 2 salários mínimos",
+      "De 2 a 5 SM": "Entre 2 e 5 salários mínimos",
+      "Acima de 5 SM": "Mais de 5 salários mínimos",
+      "Não aplicável": "Sem informações de renda"
+    }
+  },
+  "is_risk_group": {
+    "description": "Indicador booleano (verdadeiro/falso) se a pessoa pertence a um grupo de risco para COVID-19 (idade >= 60 ou presença de comorbidades).",
+    "data_layer": "Silver",
+    "new_variable_name": "is_risk_group",
+    "source_columns": ["A002", "B0101", "B0102", "B0103", "B0104", "B0106"],
+    "values": {
+      "false": "Não pertence a grupo de risco",
+      "true": "Pertence a algum grupo de risco"
+    }
+  },
+  "region": {
+    "description": "Macro-região geográfica do Brasil.",
+    "data_layer": "Silver",
+    "new_variable_name": "region",
+    "source_columns": ["UF"],
+    "values": {
+      "Norte": "Região Norte",
+      "Nordeste": "Região Nordeste",
+      "Sudeste": "Região Sudeste",
+      "Sul": "Região Sul",
+      "Centro-Oeste": "Região Centro-Oeste"
+    }
+  },
+  "symptom_count": {
+    "description": "Contagem numérica do total de sintomas relatados pela pessoa.",
+    "data_layer": "Silver",
+    "new_variable_name": "symptom_count",
+    "source_columns": [
+      "B0011",
+      "B0012",
+      "B0013",
+      "B0014",
+      "B0015",
+      "B0016",
+      "B0017",
+      "B0018",
+      "B0019",
+      "B0110",
+      "B0111",
+      "B0112",
+      "B0113"
+    ],
+    "values": {}
+  },
+  "has_any_symptom": {
+    "description": "Indicador booleano (verdadeiro/falso) se a pessoa declarou ao menos um dos sintomas do quesito B1.",
+    "data_layer": "Silver",
+    "new_variable_name": "has_any_symptom",
+    "source_columns": ["symptom_count"],
+    "values": { "false": "Nenhum sintoma", "true": "Apresentou sintomas" }
+  },
+  "has_covid": {
+    "description": "Indicador booleano (verdadeiro/falso) se a pessoa apresentou resultado positivo em um dos testes de Covid-19.",
+    "data_layer": "Silver",
+    "new_variable_name": "has_covid",
+    "source_columns": ["B008", "B009B", "B009D", "B009F"],
+    "values": { "false": "Não está com Covid", "true": "Está com Covid" }
+  },
+  "total_interviewed": {
+    "description": "Número total de pessoas entrevistadas no grupo de análise.",
+    "data_layer": "Gold",
+    "new_variable_name": "total_interviewed",
+    "source_columns": [],
+    "values": {}
+  },
+  "symptomatic_count": {
+    "description": "Quantidade de pessoas no grupo que relataram pelo menos um sintoma.",
+    "data_layer": "Gold",
+    "new_variable_name": "symptomatic_count",
+    "source_columns": ["has_any_symptom"],
+    "values": {}
+  },
+  "is_risk_group_count": {
+    "description": "Quantidade de pessoas no grupo identificadas como pertencentes ao grupo de risco.",
+    "data_layer": "Gold",
+    "new_variable_name": "is_risk_group_count",
+    "source_columns": ["is_risk_group"],
+    "values": {}
+  },
+  "sought_healthcare_count": {
+    "description": "Quantidade de pessoas no grupo que procuraram atendimento de saúde.",
+    "data_layer": "Gold",
+    "new_variable_name": "sought_healthcare_count",
+    "source_columns": ["has_any_symptom", "sought_healthcare"],
+    "values": {}
+  },
+  "has_health_insurance_count": {
+    "description": "Quantidade de pessoas no grupo que possuem plano de saúde.",
+    "data_layer": "Gold",
+    "new_variable_name": "has_health_insurance_count",
+    "source_columns": ["has_health_insurance"],
+    "values": {}
+  },
+  "total_symptoms_in_group": {
+    "description": "Número total de sintomas relatados por todas as pessoas do grupo (soma dos sintomas individuais).",
+    "data_layer": "Gold",
+    "new_variable_name": "total_symptoms_in_group",
+    "source_columns": ["symptom_count"],
+    "values": {}
+  },
+  "was_tested_for_covid_count": {
+    "description": "Quantidade de pessoas no grupo que realizaram algum teste para Covid-19.",
+    "data_layer": "Gold",
+    "new_variable_name": "was_tested_for_covid_count",
+    "source_columns": ["was_tested_for_covid"],
+    "values": {}
+  },
+  "has_covid_count": {
+    "description": "Quantidade de pessoas no grupo que testaram positivo para Covid-19.",
+    "data_layer": "Gold",
+    "new_variable_name": "has_covid_count",
+    "source_columns": ["has_covid"],
+    "values": {}
+  },
+  "received_emergency_aid_count": {
+    "description": "Quantidade de pessoas no grupo que receberam auxílio emergencial.",
+    "data_layer": "Gold",
+    "new_variable_name": "received_emergency_aid_count",
+    "source_columns": ["received_emergency_aid"],
+    "values": {}
+  },
+  "worked_last_week_count": {
+    "description": "Quantidade de pessoas no grupo que trabalharam na semana anterior ao período de referência.",
+    "data_layer": "Gold",
+    "new_variable_name": "worked_last_week_count",
+    "source_columns": ["worked_last_week"],
+    "values": {}
+  },
+  "is_remote_work_count": {
+    "description": "Quantidade de pessoas no grupo que trabalharam remotamente no período de referência.",
+    "data_layer": "Gold",
+    "new_variable_name": "is_remote_work_count",
+    "source_columns": ["is_remote_work"],
+    "values": {}
+  },
+  "was_away_from_work_count": {
+    "description": "Quantidade de pessoas no grupo que estavam afastadas do trabalho na período de referência.",
+    "data_layer": "Gold",
+    "new_variable_name": "was_away_from_work_count",
+    "source_columns": ["was_away_from_work"],
+    "values": {}
+  }
+}

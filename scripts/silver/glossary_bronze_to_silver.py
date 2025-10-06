@@ -1,5 +1,4 @@
-import io
-import json
+import argparse
 import logging
 import os
 import sys
@@ -10,37 +9,17 @@ from botocore.exceptions import ClientError
 from dotenv import load_dotenv
 from mypy_boto3_s3.client import S3Client
 
-from src.common.config_utils import load_config
-from src.common.glossary_definitions import derived_variables
-from src.common.logging_utils import setup_logging
-from src.common.models import GlossaryEntry
+from scripts.common.logging_utils import setup_logging
+from scripts.common.models import GlossaryEntry
+from scripts.common.s3_utils import (
+    list_files_in_s3,
+    load_json_from_s3,
+    load_yaml_from_s3,
+    read_excel_from_s3,
+    save_json_to_s3,
+)
 
 load_dotenv()
-
-
-def list_glossary_files(s3_client: S3Client, bucket: str, prefix: str) -> list[str]:
-    """Lista as chaves de todos os arquivos de glossário na camada Bronze do S3.
-
-    Args:
-        s3_client (S3Client): O cliente boto3 S3 já inicializado.
-        bucket (str): O nome do bucket S3.
-        prefix (str): O prefixo (caminho) onde os arquivos de glossário estão.
-
-    Returns:
-        list[str]: Uma lista de chaves S3 correspondentes a arquivos .xls.
-    """
-    response = s3_client.list_objects_v2(Bucket=bucket, Prefix=prefix)
-    if "Contents" not in response:
-        logging.warning(
-            f"Nenhum arquivo de glossário encontrado em s3://{bucket}/{prefix}"
-        )
-        return []
-
-    return [
-        obj.get("Key", "")
-        for obj in response.get("Contents", [])
-        if obj.get("Key", "").lower().endswith(".xls")
-    ]
 
 
 def expand_range_months(
@@ -168,9 +147,12 @@ def process_glossary_file(
     Returns:
         dict[str, GlossaryEntry]: O dicionário de glossário processado a partir do arquivo.
     """
-    obj = s3_client.get_object(Bucket=bucket, Key=key)
-    df = pd.read_excel(
-        io.BytesIO(obj["Body"].read()), sheet_name=excel_sheet_name, skiprows=2
+    df = read_excel_from_s3(
+        bucket=bucket,
+        key=key,
+        s3_client=s3_client,
+        sheet_name=excel_sheet_name,
+        skiprows=2,
     )
 
     df.columns = [
@@ -237,16 +219,23 @@ def main() -> None:
     arquivo JSON na camada Silver.
     """
     setup_logging()
-    config = load_config()
 
-    bronze_prefix = f"{config['s3_paths']['bronze_base']}glossary/"
-    excel_sheet_name = config["source_data"]["file_types"]["glossary"][
-        "source_sheet_name"
-    ]
-    silver_glossary_key = config["s3_paths"]["silver_glossary_master"]
-    column_rename_map = config["pnad_variables"]["rename_mapping"]
-    selected_columns = config["pnad_variables"]["select_raw_columns"]
-    month_map = config["month_map"]
+    parser = argparse.ArgumentParser(
+        description="Pipeline de ETL do Glossário da PNAD."
+    )
+    parser.add_argument(
+        "--config",
+        type=str,
+        required=True,
+        help="Caminho do arquivo YAML de configuração no S3.",
+    )
+    parser.add_argument(
+        "--glossary-defs",
+        type=str,
+        required=True,
+        help="Caminho do arquivo JSON no S3 com as novas definições do glossário.",
+    )
+    args = parser.parse_args()
 
     s3_bucket = os.getenv("S3_BUCKET_NAME")
     aws_region = os.getenv("AWS_REGION")
@@ -257,13 +246,31 @@ def main() -> None:
         )
         sys.exit(1)
 
-    s3_client: S3Client = boto3.client("s3", region_name=aws_region)
+    s3_client = boto3.client("s3", region_name=aws_region)
+
+    config = load_yaml_from_s3(s3_bucket, args.config, s3_client)
+    derived_variables = load_json_from_s3(s3_bucket, args.glossary_defs, s3_client)
+
+    excel_sheet_name = config["source_data"]["file_types"]["glossary"][
+        "source_sheet_name"
+    ]
+    bronze_prefix_glossary = config["data_lake"]["bronze"]["glossary"]
+    silver_key_glossary = config["data_lake"]["silver"]["glossary_filename"]
+    column_rename_map = config["pnad_variables"]["rename_mapping"]
+    selected_columns = config["pnad_variables"]["select_raw_columns"]
+    month_map = config["month_map"]
+
     logging.info("Iniciando o ETL do glossário.")
 
     master_glossary_from_ibge: dict[str, GlossaryEntry] = {}
 
     try:
-        glossary_keys = list_glossary_files(s3_client, s3_bucket, bronze_prefix)
+        glossary_keys = list_files_in_s3(
+            bucket=s3_bucket,
+            prefix=bronze_prefix_glossary,
+            s3_client=s3_client,
+            suffix=".xls",
+        )
         logging.info(
             f"Encontrados {len(glossary_keys)} arquivos de glossário para processar."
         )
@@ -271,13 +278,13 @@ def main() -> None:
         for key in glossary_keys:
             logging.info(f"Processando arquivo: {key}")
             monthly_glossary = process_glossary_file(
-                s3_client,
-                s3_bucket,
-                key,
-                excel_sheet_name,
-                selected_columns,
-                column_rename_map,
-                month_map,
+                s3_client=s3_client,
+                bucket=s3_bucket,
+                key=key,
+                excel_sheet_name=excel_sheet_name,
+                selected_columns=selected_columns,
+                column_rename_map=column_rename_map,
+                month_map=month_map,
             )
             master_glossary_from_ibge = merge_glossaries(
                 master_glossary_from_ibge, monthly_glossary
@@ -292,13 +299,13 @@ def main() -> None:
             return
 
         logging.info(
-            f"Enviando glossário JSON para s3://{s3_bucket}/{silver_glossary_key}"
+            f"Enviando glossário JSON para s3://{s3_bucket}/{silver_key_glossary}"
         )
-        s3_client.put_object(
-            Bucket=s3_bucket,
-            Key=silver_glossary_key,
-            Body=json.dumps(final_master_glossary, indent=2, ensure_ascii=False),
-            ContentType="application/json",
+        save_json_to_s3(
+            data=final_master_glossary,
+            bucket=s3_bucket,
+            key=silver_key_glossary,
+            s3_client=s3_client,
         )
         logging.info("ETL do glossário concluído com sucesso!")
 

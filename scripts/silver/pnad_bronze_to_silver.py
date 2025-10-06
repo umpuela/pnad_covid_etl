@@ -4,19 +4,16 @@
 # IMPORTAÇÕES
 # =============================================================
 
-import io
-import json
 import logging
-import sys
-import zipfile
 from functools import reduce
 from itertools import chain
-from operator import add, or_
+from operator import add
 
 import boto3
-from awsglue.context import GlueContext
-from awsglue.job import Job
-from awsglue.utils import getResolvedOptions
+from common.file_utils import extract_first_file_from_zip
+from common.glue_utils import init_glue, read_spark_dataframe, write_spark_dataframe
+from common.logging_utils import setup_logging
+from common.s3_utils import construct_s3_path, load_json_from_s3, load_yaml_from_s3
 from pyspark.context import SparkContext
 from pyspark.sql import DataFrame, SparkSession
 from pyspark.sql.functions import (
@@ -34,162 +31,38 @@ from pyspark.sql.types import (
     BooleanType,
     IntegerType,
     StringType,
-    StructField,
     StructType,
 )
 
-from common.config_utils import load_config
-from common.logging_utils import setup_logging
-
 # =============================================================
-# VARIÁVEIS GLOBAIS
+# FUNÇÕES AUXILIARES
 # =============================================================
-
-SILVER_SCHEMA = StructType(
-    [
-        # ---- Colunas de ID ----
-        StructField("household_id", StringType(), False),
-        StructField("person_id", StringType(), False),
-        # ---- Colunas de Contexto e Localização ----
-        StructField("year", StringType(), True),
-        StructField("month", StringType(), True),
-        StructField("month_name", StringType(), True),
-        StructField("state", StringType(), True),
-        StructField("region", StringType(), True),
-        StructField("household_location_type", StringType(), True),
-        # ---- Colunas Demográficas ----
-        StructField("age_group", StringType(), True),
-        StructField("gender", StringType(), True),
-        StructField("race", StringType(), True),
-        StructField("education_level", StringType(), True),
-        StructField("is_risk_group", BooleanType(), True),
-        # ---- Colunas de Sintomas ----
-        StructField("symptom_fever", StringType(), True),
-        StructField("symptom_cough", StringType(), True),
-        StructField("symptom_sore_throat", StringType(), True),
-        StructField("symptom_difficulty_breathing", StringType(), True),
-        StructField("symptom_headache", StringType(), True),
-        StructField("symptom_chest_pain", StringType(), True),
-        StructField("symptom_nausea", StringType(), True),
-        StructField("symptom_runny_nose", StringType(), True),
-        StructField("symptom_fatigue", StringType(), True),
-        StructField("symptom_eye_pain", StringType(), True),
-        StructField("symptom_loss_of_smell_or_taste", StringType(), True),
-        StructField("symptom_muscle_pain", StringType(), True),
-        StructField("symptom_diarrhea", StringType(), True),
-        StructField("symptom_count", IntegerType(), True),
-        StructField("has_any_symptom", BooleanType(), True),
-        StructField("has_covid", BooleanType(), True),
-        # ---- Colunas de Comportamento ----
-        StructField("sought_healthcare", StringType(), True),
-        StructField("action_stayed_home", StringType(), True),
-        StructField("action_self_medication", StringType(), True),
-        StructField("action_prescribed_medication", StringType(), True),
-        StructField("action_received_home_visit", StringType(), True),
-        StructField("action_called_professional", StringType(), True),
-        StructField("action_used_telemedicine", StringType(), True),
-        StructField("action_other", StringType(), True),
-        StructField("location_basic_health_unit", StringType(), True),
-        StructField("location_public_emergency", StringType(), True),
-        StructField("location_public_hospital", StringType(), True),
-        StructField("location_private_clinic", StringType(), True),
-        StructField("location_private_hospital", StringType(), True),
-        StructField("location_pharmacy", StringType(), True),
-        StructField("has_health_insurance", StringType(), True),
-        StructField("was_tested_for_covid", StringType(), True),
-        StructField("test_type_swab", StringType(), True),
-        StructField("test_type_rapid_blood_prick", StringType(), True),
-        StructField("test_type_blood_vein", StringType(), True),
-        StructField("test_result_blood_vein", StringType(), True),
-        StructField("test_result_swab", StringType(), True),
-        StructField("test_result_rapid_blood_prick", StringType(), True),
-        StructField("contact_restriction_level", StringType(), True),
-        # ---- Colunas de Trabalho e Renda ----
-        StructField("worked_last_week", StringType(), True),
-        StructField("was_away_from_work", StringType(), True),
-        StructField("reason_for_work_absence", StringType(), True),
-        StructField("employment_type", StringType(), True),
-        StructField("is_remote_work", StringType(), True),
-        StructField("income_bracket", StringType(), True),
-        StructField("received_emergency_aid", StringType(), True),
-    ]
-)
-
-
-# =============================================================
-# DEFINIÇÕES DE FUNÇÕES
-# =============================================================
-
-
-def load_glossary(bucket: str, glossary_path: str) -> dict:
-    """Carrega o glossário de dados em formato JSON a partir do S3.
-
-    Esta função lê o arquivo de metadados consolidado da camada Silver, que serve
-    como a fonte única da verdade para a estrutura, nomes e mapeamentos de valores
-    de todas as variáveis do pipeline.
-
-    Args:
-        bucket (str): O nome do bucket S3 onde o glossário está localizado.
-        glossary_path (str): O caminho completo (key) para o arquivo glossary.json no S3.
-
-    Returns:
-        dict: O conteúdo do glossário como um dicionário Python.
-    """
-    s3 = boto3.client("s3")
-    obj = s3.get_object(Bucket=bucket, Key=glossary_path.replace(f"s3://{bucket}/", ""))
-    return json.loads(obj["Body"].read().decode("utf-8"))
-
-
-def unzip_and_extract_csv(zip_content: bytes) -> str:
-    """Descompacta um arquivo ZIP em memória e extrai o conteúdo do primeiro CSV.
-
-    Projetada para ser usada em uma transformação RDD/map do Spark, esta função
-    recebe o conteúdo binário de um arquivo ZIP, encontra o primeiro arquivo .csv
-    em seu interior e retorna seu conteúdo como uma única string decodificada em UTF-8.
-
-    Args:
-        zip_content (bytes): O conteúdo binário bruto de um arquivo .zip.
-
-    Returns:
-        str: O conteúdo do arquivo CSV como uma string. Retorna uma string vazia
-             se nenhum arquivo .csv for encontrado ou se ocorrer um erro.
-    """
-    try:
-        with io.BytesIO(zip_content) as buffer:
-            with zipfile.ZipFile(buffer, "r") as zf:
-                csv_filename = next(
-                    (n for n in zf.namelist() if n.lower().endswith(".csv")), None
-                )
-                if csv_filename:
-                    return zf.read(csv_filename).decode("utf-8")
-        logging.warning("Nenhum arquivo .csv encontrado dentro de um arquivo ZIP.")
-        return ""
-    except Exception as e:
-        logging.error(f"Falha ao descompactar um arquivo ZIP: {e}", exc_info=True)
-        return ""
 
 
 def read_bronze_microdata(
     path: str, spark_session: SparkSession, spark_context: SparkContext
 ) -> DataFrame:
-    """Lê múltiplos arquivos ZIP da camada Bronze e os une em um único DataFrame.
-
-    Lê os arquivos ZIP com o Spark, descompacta cada um individualmente na memória
-    do driver, e une os DataFrames resultantes.
+    """
+    Lê múltiplos arquivos ZIP da camada Bronze e os une em um único DataFrame.
 
     Args:
         path (str): O caminho S3 para o diretório raiz contendo
             os arquivos ZIP de microdados.
+        spark_session (SparkSession): A sessão Spark ativa.
+        spark_context (SparkContext): O contexto principal do Spark.
 
     Returns:
         DataFrame: Um único DataFrame Spark contendo os dados combinados de todos
             os arquivos CSV encontrados.
     """
-    df_binary = (
-        spark_session.read.format("binaryFile")
-        .option("pathGlobFilter", "*.zip")
-        .load(path)
+    read_options = {"pathGlobFilter": "*.zip"}
+    df_binary = read_spark_dataframe(
+        spark_session=spark_session,
+        path=path,
+        file_format="binaryFile",
+        options=read_options,
     )
+
     zip_contents = df_binary.select("content").collect()
 
     if not zip_contents:
@@ -199,10 +72,11 @@ def read_bronze_microdata(
     list_of_dfs = []
     for zip_row in zip_contents:
         zip_content = zip_row.content
-        csv_string_data = unzip_and_extract_csv(zip_content)
+        csv_bytes = extract_first_file_from_zip(zip_content, suffix=".csv")
 
-        if csv_string_data:
-            rdd_lines = spark_context.parallelize(csv_string_data.splitlines())
+        if csv_bytes:
+            csv_string = csv_bytes.decode("utf-8")
+            rdd_lines = spark_context.parallelize(csv_string.splitlines())
             df_monthly = spark_session.read.csv(
                 rdd_lines, header=True, inferSchema=False
             )
@@ -295,23 +169,6 @@ def validate_data_quality(
     states_value_map = glossary.get("UF", {}).get("values", {})
     valid_states = [int(key) for key in states_value_map.keys() if states_value_map]
 
-    allowed_null_cols = [
-        details.get("new_variable_name")
-        for details in glossary.values()
-        if details.get("new_variable_name")
-        and (
-            "NaN" in details.get("values")
-            or details.get("new_variable_name").startswith("test_type_")
-        )
-    ]
-    forbidden_null_cols = [c for c in df.columns if c not in allowed_null_cols]
-    unexpected_null_condition = reduce(
-        or_, [col(c).isNull() for c in forbidden_null_cols]
-    )
-    error_message_nulls = concat_ws(
-        ", ", *[when(col(c).isNull(), lit(c)) for c in forbidden_null_cols]
-    )
-
     df_with_errors = df.withColumn(
         "validation_errors",
         concat(
@@ -327,12 +184,6 @@ def validate_data_quality(
                 (col("primary_work_income") < 0),
                 array(lit("Renda não pode ser negativa")),
             ).otherwise(array()),
-            when(
-                unexpected_null_condition,
-                array(
-                    concat(lit("Nulos inesperados nas colunas: "), error_message_nulls)
-                ),
-            ).otherwise(array()),
         ),
     )
 
@@ -341,12 +192,13 @@ def validate_data_quality(
     )
 
     df_invalid = df_with_errors.filter(size(col("validation_errors")) > 0)
-    df_quarantine = (
-        df_invalid.withColumn("failure_reason", col("validation_errors"))
-        .withColumn("failure_timestamp", current_timestamp())
-        .withColumn("job_name", lit(job_name))
-        .drop("validation_errors")
-    )
+    df_quarantine = df_invalid.withColumns(
+        {
+            "failure_reason": col("validation_errors"),
+            "failure_timestamp": current_timestamp(),
+            "job_name": lit(job_name),
+        }
+    ).drop("validation_errors")
 
     return df_valid, df_quarantine
 
@@ -490,7 +342,7 @@ def apply_schema(df: DataFrame, schema: StructType) -> DataFrame:
     Returns:
         DataFrame: O DataFrame final, limpo e com o schema corretamente aplicado.
     """
-    final_columns = [field.name for field in SILVER_SCHEMA.fields]
+    final_columns = [field.name for field in schema.fields]
     df_cleaned = df.select(*final_columns)
 
     for field in schema.fields:
@@ -501,33 +353,8 @@ def apply_schema(df: DataFrame, schema: StructType) -> DataFrame:
     return df_cleaned
 
 
-def write_partitioned_data(
-    df: DataFrame,
-    path: str,
-    mode: str,
-    partition_cols: list[str],
-    num_output_files: int = 5,
-) -> None:
-    """Escreve um DataFrame em formato Parquet de forma particionada no S3.
-
-    Função utilitária genérica para encapsular a lógica de escrita de dados,
-    permitindo a especificação do modo de escrita e das colunas de partição.
-
-    Args:
-        df (DataFrame): O DataFrame a ser salvo.
-        path (str): O caminho de destino no S3.
-        mode (str): O modo de escrita do Spark (ex: 'overwrite', 'append').
-        partition_cols (list[str]): Uma lista de nomes de colunas a serem usadas
-            para o particionamento.
-        num_output_files (int): Número de arquivos de saída desejado por partição. Por padrão, 5.
-    """
-    df.coalesce(num_output_files).write.mode(mode).partitionBy(*partition_cols).parquet(
-        path
-    )
-
-
 # =============================================================
-# FUNÇÕES PRINCIPAL
+# FUNÇÃO PRINCIPAL
 # =============================================================
 
 
@@ -535,43 +362,36 @@ def main() -> None:
     """
     Ponto de entrada principal e orquestrador do Job ETL Bronze para Silver.
     """
-
+    setup_logging()
     logging.info("Iniciando Job de transformação PNAD Bronze para Silver.")
 
-    args = getResolvedOptions(
-        sys.argv, ["JOB_NAME", "S3_BUCKET_NAME", "CONFIG_FILE_KEY", "MINIMUM_WAGE"]
+    sc, _, args, spark, job = init_glue(
+        "S3_BUCKET_NAME", "CONFIG_FILE_KEY", "SILVER_SCHEMA_KEY", "MINIMUM_WAGE"
     )
-    sc = SparkContext()
-    glueContext = GlueContext(sc)
-    spark = glueContext.spark_session
-    job = Job(glueContext)
-    job.init(args["JOB_NAME"], args)
 
     s3_bucket = args["S3_BUCKET_NAME"]
     config_file_key = args["CONFIG_FILE_KEY"]
+    silver_key_schema = args["SILVER_SCHEMA_KEY"]
     minimum_wage = int(args["MINIMUM_WAGE"])
     job_name = args["JOB_NAME"]
 
-    s3 = boto3.client("s3")
-    local_config_path = "/tmp/config.yaml"
-    s3.download_file(s3_bucket, config_file_key, local_config_path)
+    s3_client = boto3.client("s3", region_name=args.get("REGION"))
+    config = load_yaml_from_s3(s3_bucket, config_file_key, s3_client)
 
-    config = load_config(local_config_path)
-    setup_logging()
-
-    bronze_path_microdata = (
-        f"s3://{s3_bucket}/{config['s3_paths']['bronze_base']}microdata/"
+    bronze_path_microdata = construct_s3_path(
+        s3_bucket, config["data_lake"]["bronze"]["microdata"]
     )
-    silver_path_glossary = (
-        f"s3://{s3_bucket}/{config['s3_paths']['silver_glossary_master']}"
+    silver_path_pnad = construct_s3_path(
+        s3_bucket, config["data_lake"]["silver"]["base"]
     )
-    silver_path_pnad = (
-        f"s3://{s3_bucket}/{config['s3_paths']['silver_base']}/pnad_covid/"
+    quarantine_path_pnad = construct_s3_path(
+        s3_bucket, config["data_lake"]["quarantine"]["base"]
     )
-    quarantine_path_pnad = f"s3://{s3_bucket}/{config['s3_paths']['quarantine']}"
+    silver_key_glossary = config["data_lake"]["silver"]["glossary_filename"]
+    partition_columns = config["data_lake"]["silver"]["partition_cols"]
 
     logging.info("Carregando glossário da camada Silver.")
-    glossary = load_glossary(s3_bucket, silver_path_glossary)
+    glossary = load_json_from_s3(s3_bucket, silver_key_glossary, s3_client)
 
     logging.info("Lendo microdados da camada Bronze.")
     df_bronze = read_bronze_microdata(
@@ -587,15 +407,19 @@ def main() -> None:
     )
     df_transformed = transform_feature_engineering(df_valid, minimum_wage)
     df_enriched = enrich_with_glossary(df_transformed, glossary)
-    df_final = apply_schema(df_enriched, SILVER_SCHEMA)
+
+    schema_dict = load_json_from_s3(s3_bucket, silver_key_schema, s3_client)
+    silver_schema = StructType.fromJson(schema_dict)
+    df_final = apply_schema(df_enriched, silver_schema)
 
     logging.info("Escrevendo dados válidos na camada Silver.")
-    partition_columns = ["year", "month"]
-    write_partitioned_data(
+    write_spark_dataframe(
         df=df_final,
         path=silver_path_pnad,
         mode="overwrite",
+        file_format="parquet",
         partition_cols=partition_columns,
+        num_output_files=7,
     )
 
     quarantine_count = df_quarantine.count()
@@ -603,15 +427,16 @@ def main() -> None:
         logging.warning(
             f"{quarantine_count} registros foram movidos para a quarentena."
         )
-        write_partitioned_data(
+        write_spark_dataframe(
             df=df_quarantine,
             path=quarantine_path_pnad,
             mode="append",
+            file_format="parquet",
             partition_cols=partition_columns,
         )
 
-    job.commit()
     logging.info("Job concluído com sucesso.")
+    job.commit()
 
 
 if __name__ == "__main__":

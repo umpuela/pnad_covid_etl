@@ -1,0 +1,329 @@
+{
+  "type": "struct",
+  "fields": [
+    {
+      "name": "household_id",
+      "type": "string",
+      "nullable": false,
+      "metadata": {}
+    },
+    {
+      "name": "person_id",
+      "type": "string",
+      "nullable": false,
+      "metadata": {}
+    },
+
+    { "name": "year", "type": "string", "nullable": true, "metadata": {} },
+    { "name": "month", "type": "string", "nullable": true, "metadata": {} },
+    {
+      "name": "month_name",
+      "type": "string",
+      "nullable": true,
+      "metadata": {}
+    },
+    { "name": "state", "type": "string", "nullable": true, "metadata": {} },
+    { "name": "region", "type": "string", "nullable": true, "metadata": {} },
+    {
+      "name": "household_location_type",
+      "type": "string",
+      "nullable": true,
+      "metadata": {}
+    },
+
+    { "name": "age_group", "type": "string", "nullable": true, "metadata": {} },
+    { "name": "gender", "type": "string", "nullable": true, "metadata": {} },
+    { "name": "race", "type": "string", "nullable": true, "metadata": {} },
+    {
+      "name": "education_level",
+      "type": "string",
+      "nullable": true,
+      "metadata": {}
+    },
+    {
+      "name": "is_risk_group",
+      "type": "boolean",
+      "nullable": true,
+      "metadata": {}
+    },
+
+    {
+      "name": "symptom_fever",
+      "type": "string",
+      "nullable": true,
+      "metadata": {}
+    },
+    {
+      "name": "symptom_cough",
+      "type": "string",
+      "nullable": true,
+      "metadata": {}
+    },
+    {
+      "name": "symptom_sore_throat",
+      "type": "string",
+      "nullable": true,
+      "metadata": {}
+    },
+    {
+      "name": "symptom_difficulty_breathing",
+      "type": "string",
+      "nullable": true,
+      "metadata": {}
+    },
+    {
+      "name": "symptom_headache",
+      "type": "string",
+      "nullable": true,
+      "metadata": {}
+    },
+    {
+      "name": "symptom_chest_pain",
+      "type": "string",
+      "nullable": true,
+      "metadata": {}
+    },
+    {
+      "name": "symptom_nausea",
+      "type": "string",
+      "nullable": true,
+      "metadata": {}
+    },
+    {
+      "name": "symptom_runny_nose",
+      "type": "string",
+      "nullable": true,
+      "metadata": {}
+    },
+    {
+      "name": "symptom_fatigue",
+      "type": "string",
+      "nullable": true,
+      "metadata": {}
+    },
+    {
+      "name": "symptom_eye_pain",
+      "type": "string",
+      "nullable": true,
+      "metadata": {}
+    },
+    {
+      "name": "symptom_loss_of_smell_or_taste",
+      "type": "string",
+      "nullable": true,
+      "metadata": {}
+    },
+    {
+      "name": "symptom_muscle_pain",
+      "type": "string",
+      "nullable": true,
+      "metadata": {}
+    },
+    {
+      "name": "symptom_diarrhea",
+      "type": "string",
+      "nullable": true,
+      "metadata": {}
+    },
+    {
+      "name": "symptom_count",
+      "type": "integer",
+      "nullable": true,
+      "metadata": {}
+    },
+    {
+      "name": "has_any_symptom",
+      "type": "boolean",
+      "nullable": true,
+      "metadata": {}
+    },
+    {
+      "name": "has_covid",
+      "type": "boolean",
+      "nullable": true,
+      "metadata": {}
+    },
+
+    {
+      "name": "sought_healthcare",
+      "type": "string",
+      "nullable": true,
+      "metadata": {}
+    },
+    {
+      "name": "action_stayed_home",
+      "type": "string",
+      "nullable": true,
+      "metadata": {}
+    },
+    {
+      "name": "action_self_medication",
+      "type": "string",
+      "nullable": true,
+      "metadata": {}
+    },
+    {
+      "name": "action_prescribed_medication",
+      "type": "string",
+      "nullable": true,
+      "metadata": {}
+    },
+    {
+      "name": "action_received_home_visit",
+      "type": "string",
+      "nullable": true,
+      "metadata": {}
+    },
+    {
+      "name": "action_called_professional",
+      "type": "string",
+      "nullable": true,
+      "metadata": {}
+    },
+    {
+      "name": "action_used_telemedicine",
+      "type": "string",
+      "nullable": true,
+      "metadata": {}
+    },
+    {
+      "name": "action_other",
+      "type": "string",
+      "nullable": true,
+      "metadata": {}
+    },
+    {
+      "name": "location_basic_health_unit",
+      "type": "string",
+      "nullable": true,
+      "metadata": {}
+    },
+    {
+      "name": "location_public_emergency",
+      "type": "string",
+      "nullable": true,
+      "metadata": {}
+    },
+    {
+      "name": "location_public_hospital",
+      "type": "string",
+      "nullable": true,
+      "metadata": {}
+    },
+    {
+      "name": "location_private_clinic",
+      "type": "string",
+      "nullable": true,
+      "metadata": {}
+    },
+    {
+      "name": "location_private_emergency",
+      "type": "string",
+      "nullable": true,
+      "metadata": {}
+    },
+    {
+      "name": "location_private_hospital",
+      "type": "string",
+      "nullable": true,
+      "metadata": {}
+    },
+    {
+      "name": "has_health_insurance",
+      "type": "string",
+      "nullable": true,
+      "metadata": {}
+    },
+    {
+      "name": "was_tested_for_covid",
+      "type": "string",
+      "nullable": true,
+      "metadata": {}
+    },
+    {
+      "name": "test_type_swab",
+      "type": "string",
+      "nullable": true,
+      "metadata": {}
+    },
+    {
+      "name": "test_type_rapid_blood_prick",
+      "type": "string",
+      "nullable": true,
+      "metadata": {}
+    },
+    {
+      "name": "test_type_blood_vein",
+      "type": "string",
+      "nullable": true,
+      "metadata": {}
+    },
+    {
+      "name": "test_result_blood_vein",
+      "type": "string",
+      "nullable": true,
+      "metadata": {}
+    },
+    {
+      "name": "test_result_swab",
+      "type": "string",
+      "nullable": true,
+      "metadata": {}
+    },
+    {
+      "name": "test_result_rapid_blood_prick",
+      "type": "string",
+      "nullable": true,
+      "metadata": {}
+    },
+    {
+      "name": "contact_restriction_level",
+      "type": "string",
+      "nullable": true,
+      "metadata": {}
+    },
+
+    {
+      "name": "worked_last_week",
+      "type": "string",
+      "nullable": true,
+      "metadata": {}
+    },
+    {
+      "name": "was_away_from_work",
+      "type": "string",
+      "nullable": true,
+      "metadata": {}
+    },
+    {
+      "name": "reason_for_work_absence",
+      "type": "string",
+      "nullable": true,
+      "metadata": {}
+    },
+    {
+      "name": "employment_type",
+      "type": "string",
+      "nullable": true,
+      "metadata": {}
+    },
+    {
+      "name": "is_remote_work",
+      "type": "string",
+      "nullable": true,
+      "metadata": {}
+    },
+    {
+      "name": "income_bracket",
+      "type": "string",
+      "nullable": true,
+      "metadata": {}
+    },
+    {
+      "name": "received_emergency_aid",
+      "type": "string",
+      "nullable": true,
+      "metadata": {}
+    }
+  ]
+}

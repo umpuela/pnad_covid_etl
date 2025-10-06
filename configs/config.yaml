@@ -1,12 +1,7 @@
-# Seção para definir os caminhos base do nosso Data Lake no S3
-s3_paths:
-  bronze_base: "bronze/pnad_covid/"
-  silver_base: "silver/"
-  silver_glossary_master: "silver/glossary/glossary.json"
-  quarantine: "/quarantine/pnad_covid/"
-  gold_reports: "gold/reports"
+# =============================================================
+# Fonte de dados PNAD Covid
+# =============================================================
 
-# Configuração para o pipeline de ingestão da PNAD-COVID19
 source_data:
   ibge_base_url: "https://ftp.ibge.gov.br/Trabalho_e_Rendimento/Pesquisa_Nacional_por_Amostra_de_Domicilios_PNAD_COVID19/"
 
@@ -14,23 +9,52 @@ source_data:
     microdata:
       source_path_template: "Microdados/Dados/{filename}"
       filename_template: "PNAD_COVID_{month}{year}.zip"
-      s3_key_template: "microdata/year={year}/month={month}/{filename}"
     glossary:
-      source_sheet_name: "dicionário pnad covid"
       source_path_template: "Microdados/Documentacao/{filename}"
       filename_template: "Dicionario_PNAD_COVID_{month}{year}_20220621.xls"
-      s3_key_template: "glossary/year={year}/month={month}/{filename}"
+      source_sheet_name: "dicionário pnad covid"
 
-gold_pipeline:
-  glue_catalog_db: "db-tech-challenge-covid19"
-  glue_catalog_table: "silver_pnad_covid"
+# =============================================================
+# Configuração de caminhos AWS
+# =============================================================
 
-  serving_layer:
-    glue_connection_name: "pnad-rds-sqlserver-connection"
-    db_name: "db_pnad"
-    table_name: "monthly_health_summary"
+glue:
+  database: "db-tech-challenge-covid19"
+  silver_table: "silver_pnad_covid"
+  quarantine_table: "quarantine"
+  gold_table: "gold"
 
-# Mapeamento e seleção de colunas
+data_lake:
+  bronze:
+    base: "bronze/pnad_covid/"
+    microdata: "bronze/pnad_covid/microdata/"
+    glossary: "bronze/pnad_covid/glossary/"
+  silver:
+    base: "silver/pnad_covid/"
+    microdata: "silver/pnad_covid/microdata/"
+    glossary: "silver/glossary/"
+    glossary_filename: "silver/glossary/glossary.json"
+    partition_cols: ["year", "month"]
+  quarantine:
+    base: "quarantine/pnad_covid/"
+  gold:
+    base: "gold/pnad_covid/"
+    reports: "gold/pnad_covid/reports/"
+
+serving_layer:
+  rds_connection: "pnad-rds-sqlserver-connection"
+  database: "db_pnad"
+  table_month: "monthly_health_summary"
+  table_symptoms: "symptoms_summary"
+  table_action: "action_summary"
+  table_location: "location_summary"
+  table_dim_time: "dim_time"
+  table_dim_location: "dim_location"
+
+# =============================================================
+# Variáveis da PNAD
+# =============================================================
+
 pnad_variables:
   select_raw_columns:
     - Ano
@@ -131,8 +155,8 @@ pnad_variables:
     B0042: location_public_emergency
     B0043: location_public_hospital
     B0044: location_private_clinic
-    B0045: location_private_hospital
-    B0046: location_pharmacy
+    B0045: location_private_emergency
+    B0046: location_private_hospital
     B007: has_health_insurance
     B008: was_tested_for_covid
     B009A: test_type_swab

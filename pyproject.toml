@@ -1,7 +1,7 @@
 [project]
 name = "pnad_covid_etl"
 version = "0.1.0"
-description = "Add your description here"
+description = "Analysis of survey data on the Brazilian population regarding COVID-19"
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
@@ -16,9 +16,3 @@ dependencies = [
     "s3fs>=0.4.2",
     "xlrd>=2.0.2",
 ]
-
-[tool.setuptools.packages.find]
-where = ["src"]
-
-[tool.setuptools]
-package-dir = { "" = "src" }
