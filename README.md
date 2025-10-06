@@ -53,3 +53,7 @@ As tabelas agregadas na Camada Gold foram projetadas para alimentar um dashboard
 1.  **Visão geral:** Focado em fornecer um panorama da situação epidemiológica da COVID-19 no Brasil a partir de uma amostra de dados. Acompanhamos métricas como **ao longo do tempo** e por **região** para identificar tendências e _hotspots_ rapidamente.
 2.  **Perfil de vulnerabilidade:** Esta análise aprofunda o entendimento sobre **quem** são os mais afetados pela pandemia. Para isso, cruzamos dados de saúde com dados socioeconômicos para identificar perfis populacionais que apresentam maior risco e exposição e, assim, conseguir direcionar campanhas e recursos de forma proativa.
 3.  **Comportamento da população:** Busca entender as condutas individuais dos brasileiros, desde ações para **prevenção** até busca por **atendimento médico** e **restrição de contato**. A finalidade é usar dados como o volume de atendimentos para prever a demanda futura por leitos e equipes no hospital.
+
+## 📚 Licença
+
+Este projeto é de uso acadêmico, com fins educativos e de pesquisa. Para outros usos, favor entrar em contato com os autores.

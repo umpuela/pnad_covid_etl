@@ -44,10 +44,10 @@ data_lake:
 serving_layer:
   rds_connection: "pnad-rds-sqlserver-connection"
   database: "db_pnad"
-  table_month: "monthly_health_summary"
-  table_symptoms: "symptoms_summary"
-  table_action: "action_summary"
-  table_location: "location_summary"
+  table_month: "fact_monthly_health_summary"
+  table_symptoms: "fact_symptom_summary"
+  table_action: "fact_action_summary"
+  table_location: "fact_location_summary"
   table_dim_time: "dim_time"
   table_dim_location: "dim_location"
 
