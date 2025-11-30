@@ -41,16 +41,18 @@ O repositório está organizado da seguinte forma para garantir a separação de
 │   ├── silver/                             # Pasta com scripts PySpark para o Job Glue de transformação Bronze -> Silver (nuvem)
 │   └── gold/                               # Pasta com scripts PySpark para o Job Glue de transformação Silver -> Gold (nuvem)
 │
-└── sql/                                    # Pasta para armazenar queries SQL complexas
+└── sql/                                    # Pasta para armazenar queries SQL
 ```
 
 ## 📊 Entrega da análise dos dados
 
 ![GIF do projeto no Power BI](reports/dashboard_pnad_power_bi.gif)
 
+[Explore o dashboard no Power BI](https://app.powerbi.com/view?r=eyJrIjoiMTgwMjhiZTUtYjI2Zi00ZTkwLWEzZGQtNzk4NTU3MDYyZDdhIiwidCI6IjExZGJiZmUyLTg5YjgtNDU0OS1iZTEwLWNlYzM2NGU1OTU1MSIsImMiOjR9&pageName=69d93a29f39a7df78799)
+
 As tabelas agregadas na Camada Gold foram projetadas para alimentar um dashboard no Power BI com 3 páginas, cada uma contando uma parte da história:
 
-1.  **Visão geral:** Focado em fornecer um panorama da situação epidemiológica da COVID-19 no Brasil a partir de uma amostra de dados. Acompanhamos métricas como **ao longo do tempo** e por **região** para identificar tendências e _hotspots_ rapidamente.
+1.  **Visão geral:** Focado em fornecer um panorama da situação epidemiológica da COVID-19 no Brasil a partir de uma amostra de dados. Acompanhamos métricas **ao longo do tempo** e por **região** para identificar tendências e _hotspots_ rapidamente.
 2.  **Perfil de vulnerabilidade:** Esta análise aprofunda o entendimento sobre **quem** são os mais afetados pela pandemia. Para isso, cruzamos dados de saúde com dados socioeconômicos para identificar perfis populacionais que apresentam maior risco e exposição e, assim, conseguir direcionar campanhas e recursos de forma proativa.
 3.  **Comportamento da população:** Busca entender as condutas individuais dos brasileiros, desde ações para **prevenção** até busca por **atendimento médico** e **restrição de contato**. A finalidade é usar dados como o volume de atendimentos para prever a demanda futura por leitos e equipes no hospital.
 
